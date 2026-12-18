@@ -1,0 +1,2467 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0" />
+  <title>PhaseSplit Studio - Hybrid EQ</title>
+  <style>
+    :root {
+      --bg: #0b0e14;
+      --card: #131824;
+      --card-alt: #0f141f;
+      --input: #1c2333;
+      --border: #273146;
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --blue: #3b82f6;
+      --blue-dim: rgba(59, 130, 246, 0.16);
+      --emerald: #34d399;
+      --emerald-dim: rgba(52, 211, 153, 0.14);
+      --amber: #fbbf24;
+      --amber-dim: rgba(251, 191, 36, 0.14);
+      --red: #f87171;
+      --red-dim: rgba(248, 113, 113, 0.14);
+      --violet: #a78bfa;
+      --cyan: #38bdf8;
+      --radius: 12px;
+      --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace;
+      --sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+    }
+
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: var(--sans);
+      font-size: 14px;
+      line-height: 1.45;
+      overflow-x: hidden;
+    }
+
+    .app {
+      max-width: 760px;
+      margin: 0 auto;
+      padding: 12px 12px 48px;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    header.app-header {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+      padding: 6px 2px 2px;
+    }
+
+    header.app-header h1 {
+      margin: 0;
+      font-size: 19px;
+      font-weight: 700;
+      letter-spacing: -0.02em;
+      color: var(--text);
+    }
+
+    header.app-header .subtitle {
+      font-size: 12px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    .card {
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+
+    .card-title {
+      font-size: 13.5px;
+      font-weight: 700;
+      color: var(--text);
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      margin: 0;
+    }
+
+    .card-title small {
+      font-weight: 500;
+      color: var(--muted);
+      font-size: 11px;
+      font-family: var(--mono);
+    }
+
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      letter-spacing: 0.02em;
+      border: 1px solid transparent;
+      white-space: nowrap;
+    }
+    .badge-safe { background: var(--emerald-dim); color: var(--emerald); border-color: rgba(52, 211, 153, 0.35); }
+    .badge-caution { background: var(--amber-dim); color: var(--amber); border-color: rgba(251, 191, 36, 0.35); }
+    .badge-high { background: var(--red-dim); color: var(--red); border-color: rgba(248, 113, 113, 0.35); }
+    .badge-info { background: var(--blue-dim); color: #93c5fd; border-color: rgba(59, 130, 246, 0.35); }
+    .badge-phase { background: rgba(167, 139, 250, 0.14); color: var(--violet); border-color: rgba(167, 139, 250, 0.35); }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+    @media (max-width: 480px) {
+      .grid-2 { grid-template-columns: 1fr; }
+    }
+
+    .field {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      min-width: 0;
+    }
+
+    label.lbl {
+      font-size: 10.5px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.05em;
+      color: var(--muted);
+    }
+
+    input[type="text"],
+    input[type="number"],
+    input[type="search"],
+    select,
+    textarea {
+      width: 100%;
+      background: var(--input);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 13px;
+      font-family: var(--sans);
+      outline: none;
+      transition: border-color 0.15s ease;
+    }
+
+    input:focus, select:focus, textarea:focus {
+      border-color: var(--blue);
+    }
+
+    textarea {
+      font-family: var(--mono);
+      font-size: 11.5px;
+      line-height: 1.45;
+      resize: vertical;
+      min-height: 76px;
+    }
+
+    .row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 6px;
+    }
+
+    button {
+      appearance: none;
+      border: 1px solid var(--border);
+      background: var(--input);
+      color: var(--text);
+      border-radius: 8px;
+      padding: 7px 11px;
+      font-size: 12px;
+      font-weight: 600;
+      font-family: var(--sans);
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      transition: background 0.15s, border-color 0.15s, transform 0.05s;
+      min-height: 34px;
+    }
+    button:active { transform: translateY(1px); }
+    button:hover { border-color: #3f4e6d; background: #222b3e; }
+
+    button.btn-primary {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+    button.btn-primary:hover { background: #2563eb; border-color: #2563eb; }
+
+    button.btn-emerald {
+      background: var(--emerald-dim);
+      border-color: rgba(52, 211, 153, 0.4);
+      color: var(--emerald);
+    }
+    button.btn-emerald.active, button.btn-emerald:hover {
+      background: rgba(52, 211, 153, 0.24);
+      border-color: var(--emerald);
+    }
+
+    button.btn-compact {
+      padding: 4px 8px;
+      min-height: 26px;
+      font-size: 11px;
+      border-radius: 6px;
+    }
+
+    button.btn-danger {
+      background: var(--red-dim);
+      border-color: rgba(248, 113, 113, 0.35);
+      color: var(--red);
+    }
+
+    button.btn-path {
+      flex: 1 1 92px;
+      font-size: 12px;
+      padding: 8px 6px;
+    }
+    button.btn-path.active {
+      background: var(--blue);
+      border-color: var(--blue);
+      color: #fff;
+    }
+
+    /* Pre-Ringing Status */
+    .prering-metrics {
+      display: flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      gap: 10px;
+    }
+    .prering-big {
+      font-size: 24px;
+      font-weight: 800;
+      font-family: var(--mono);
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+    }
+    .prering-big.caution { color: var(--amber); }
+    .prering-big.high { color: var(--red); }
+    .prering-sub {
+      font-size: 12.5px;
+      color: var(--muted);
+      font-family: var(--mono);
+    }
+
+    /* Canvas Plots */
+    .trace-pills {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      padding: 4px 8px;
+      border-radius: 7px;
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      font-size: 11.5px;
+      font-weight: 600;
+      color: var(--text);
+      cursor: pointer;
+      user-select: none;
+    }
+    .pill input[type="checkbox"] {
+      accent-color: var(--blue);
+      width: 14px;
+      height: 14px;
+      margin: 0;
+    }
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      display: inline-block;
+    }
+
+    .canvas-wrap {
+      position: relative;
+      width: 100%;
+      background: #0d111a;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    .canvas-wrap.mag { height: 260px; }
+    .canvas-wrap.phase { height: 190px; }
+    .canvas-wrap.ir { height: 170px; }
+
+    .canvas-wrap canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      touch-action: pan-y;
+    }
+
+    .hover-readout {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      min-height: 16px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Stage 1 Mobile-Safe PEQ Grid Table */
+    .peq-scroll {
+      width: 100%;
+      overflow-x: auto;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--card-alt);
+    }
+    .peq-grid-head,
+    .peq-grid-row {
+      display: grid;
+      grid-template-columns: 22px 18px 52px minmax(64px, 1.35fr) minmax(56px, 1.05fr) minmax(50px, 0.9fr);
+      gap: 4px;
+      align-items: center;
+      padding: 5px 6px;
+      min-width: 312px;
+    }
+    .peq-grid-head {
+      font-size: 10px;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+      font-family: var(--mono);
+    }
+    .peq-grid-row {
+      border-bottom: 1px solid rgba(39, 49, 70, 0.55);
+    }
+    .peq-grid-row:last-child { border-bottom: none; }
+    .peq-grid-row .idx {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      text-align: center;
+      font-variant-numeric: tabular-nums;
+    }
+    .peq-grid-row input[type="checkbox"] {
+      width: 16px;
+      height: 16px;
+      accent-color: var(--blue);
+      margin: 0 auto;
+      display: block;
+    }
+    .peq-grid-row select,
+    .peq-grid-row input[type="number"] {
+      width: 100%;
+      min-width: 0;
+      padding: 5px 4px;
+      font-size: 12px;
+      font-family: var(--mono);
+      font-variant-numeric: tabular-nums;
+      border-radius: 6px;
+      text-align: center;
+    }
+    .peq-grid-row input[type="number"]::-webkit-inner-spin-button,
+    .peq-grid-row input[type="number"]::-webkit-outer-spin-button {
+      -webkit-appearance: none;
+      margin: 0;
+    }
+
+    /* Stage 2 GraphicEQ Sliders */
+    .geq-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(72px, 1fr));
+      gap: 6px;
+    }
+    @media (max-width: 420px) {
+      .geq-grid {
+        grid-template-columns: repeat(4, minmax(0, 1fr));
+      }
+    }
+    .geq-card {
+      background: var(--card-alt);
+      border: 1px solid var(--border);
+      border-radius: 9px;
+      padding: 6px 5px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 5px;
+      min-width: 0;
+    }
+    .geq-card .geq-freq {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+    .geq-card input[type="range"] {
+      width: 100%;
+      margin: 0;
+      accent-color: var(--emerald);
+      cursor: pointer;
+    }
+    .geq-card .geq-val {
+      font-size: 11px;
+      font-weight: 700;
+      font-family: var(--mono);
+      color: var(--emerald);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Meter */
+    .meter-track {
+      width: 100%;
+      height: 10px;
+      background: #0d111a;
+      border: 1px solid var(--border);
+      border-radius: 999px;
+      overflow: hidden;
+      position: relative;
+    }
+    .meter-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--emerald) 0%, var(--amber) 78%, var(--red) 100%);
+      transition: width 0.06s linear;
+    }
+
+    .readout {
+      font-family: var(--mono);
+      font-size: 11px;
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* Modal */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(5, 8, 13, 0.78);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 520px;
+      background: var(--card);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 14px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: 18px;
+      transform: translateX(-50%) translateY(20px);
+      background: #1e293b;
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 600;
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s, transform 0.2s;
+      z-index: 1000;
+      max-width: 92vw;
+      text-align: center;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.45);
+    }
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    .hidden-input { display: none; }
+    .err-banner {
+      display: none;
+      background: var(--red-dim);
+      border: 1px solid rgba(248, 113, 113, 0.4);
+      color: var(--red);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font-size: 12px;
+      font-family: var(--mono);
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="app-header">
+      <h1>PhaseSplit Studio - Hybrid EQ</h1>
+      <div class="subtitle">Min-Phase PEQ + Linear-Phase FIR &bull; IEC-711 &bull; 48 kHz</div>
+    </header>
+
+    <div id="err-banner" class="err-banner"></div>
+
+    <!-- Section 1: IEM Library & Import -->
+    <section class="card" aria-label="IEM Library and Import">
+      <div class="card-header">
+        <h2 class="card-title">IEM Library &amp; Import <small>(IEC-711 Only)</small></h2>
+        <span class="badge badge-info" id="active-iem-badge">Sony MDR-EX800ST</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl" for="iem-search">Search Top 20 IEMs</label>
+          <input type="search" id="iem-search" placeholder="Search Top 20 IEMs..." autocomplete="off" />
+        </div>
+        <div class="field">
+          <label class="lbl" for="iem-select">Select IEM Preset (IEC-711)</label>
+          <select id="iem-select"></select>
+        </div>
+      </div>
+
+      <div class="field">
+        <label class="lbl" for="target-select">Target Curve</label>
+        <select id="target-select">
+          <option value="harman2019">Harman IE 2019</option>
+          <option value="ief2023">IEF Neutral 2023 + Bass</option>
+          <option value="warm">Warm Balanced</option>
+          <option value="flat">Flat 20 Hz–20 kHz</option>
+        </select>
+      </div>
+
+      <div class="row">
+        <button type="button" id="btn-upload-fr">Upload 711 FR (.txt/.csv)</button>
+        <button type="button" id="btn-upload-phase">Upload Phase (.txt/.csv)</button>
+        <button type="button" id="btn-paste-fr">Paste FR Data</button>
+        <button type="button" id="btn-auto-split" class="btn-primary">Auto-Split</button>
+      </div>
+      <input type="file" id="file-fr" class="hidden-input" accept=".txt,.csv,.tsv,text/plain,text/csv" />
+      <input type="file" id="file-phase" class="hidden-input" accept=".txt,.csv,.tsv,text/plain,text/csv" />
+    </section>
+
+    <!-- Section 2: Pre-Ringing Status -->
+    <section class="card" aria-label="Pre-Ringing Status">
+      <div class="card-header">
+        <h2 class="card-title">Pre-Ringing Status</h2>
+        <span class="badge badge-safe" id="prering-badge">SAFE</span>
+      </div>
+      <div class="prering-metrics">
+        <span class="prering-big" id="prering-ms">0.42 ms</span>
+        <span class="prering-sub" id="prering-ripple">ripple 0.0%</span>
+      </div>
+      <div class="readout" id="prering-slope">Max slope: -- dB/oct</div>
+    </section>
+
+    <!-- Section 3: Synchronized Plots -->
+    <section class="card" aria-label="Magnitude Response">
+      <div class="card-header">
+        <h2 class="card-title">Magnitude Response <small>(20 Hz – 20 kHz, log)</small></h2>
+        <span class="hover-readout" id="mag-readout">Tap or drag graph</span>
+      </div>
+      <div class="trace-pills">
+        <label class="pill"><input type="checkbox" data-trace="raw" checked /><span class="dot" style="background:#38bdf8"></span>Raw IEM</label>
+        <label class="pill"><input type="checkbox" data-trace="tgt" checked /><span class="dot" style="background:#94a3b8"></span>Target</label>
+        <label class="pill"><input type="checkbox" data-trace="s1" checked /><span class="dot" style="background:#a78bfa"></span>Stage 1</label>
+        <label class="pill"><input type="checkbox" data-trace="s2" checked /><span class="dot" style="background:#34d399"></span>Stage 2</label>
+        <label class="pill"><input type="checkbox" data-trace="comb" checked /><span class="dot" style="background:#fbbf24"></span>Combined &Delta;</label>
+        <label class="pill"><input type="checkbox" data-trace="final" checked /><span class="dot" style="background:#e2e8f0"></span>Final</label>
+      </div>
+      <div class="canvas-wrap mag">
+        <canvas id="canvas-mag"></canvas>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Phase Response">
+      <div class="card-header">
+        <h2 class="card-title">Phase Response <small>(&plusmn;180&deg;)</small></h2>
+        <div class="row" style="gap:6px;">
+          <span class="badge badge-phase" id="phase-source-badge">Hilbert Min-Phase</span>
+          <button type="button" id="btn-reset-phase" class="btn-compact btn-danger" style="display:none;">Reset Phase</button>
+        </div>
+      </div>
+      <div class="row" style="justify-content:space-between;">
+        <div class="row" style="font-size:11px; color:var(--muted); gap:10px;">
+          <span><span class="dot" style="background:#38bdf8; vertical-align:middle; margin-right:4px;"></span>Raw</span>
+          <span><span class="dot" style="background:#a78bfa; vertical-align:middle; margin-right:4px;"></span>S1</span>
+          <span><span class="dot" style="background:#34d399; vertical-align:middle; margin-right:4px;"></span>Residual</span>
+        </div>
+        <span class="hover-readout" id="phase-readout">Tap or drag graph</span>
+      </div>
+      <div class="canvas-wrap phase">
+        <canvas id="canvas-phase"></canvas>
+      </div>
+    </section>
+
+    <section class="card" aria-label="Impulse Response and Pre-Ringing">
+      <div class="card-header">
+        <h2 class="card-title">Impulse Response &amp; Pre-Ringing <small>(&plusmn;12 ms)</small></h2>
+        <span class="hover-readout" id="ir-readout">Tap or drag graph</span>
+      </div>
+      <div class="canvas-wrap ir">
+        <canvas id="canvas-ir"></canvas>
+      </div>
+    </section>
+
+    <!-- Section 4: Stage 1 Minimum-Phase PEQ -->
+    <section class="card" aria-label="Stage 1 Minimum-Phase PEQ">
+      <div class="card-header">
+        <h2 class="card-title">Stage 1: Min-Phase PEQ <small>(10-Band &bull; FiiO KA15)</small></h2>
+        <div class="row" style="gap:6px;">
+          <label class="lbl" for="s1-preamp" style="margin:0;">Preamp (dB)</label>
+          <input type="number" id="s1-preamp" step="0.1" min="-24" max="12" value="-11.0" style="width:74px; padding:4px 6px; font-family:var(--mono); text-align:center;" />
+        </div>
+      </div>
+
+      <div class="peq-scroll">
+        <div class="peq-grid-head">
+          <div style="text-align:center;">ON</div>
+          <div style="text-align:center;">#</div>
+          <div>Type</div>
+          <div style="text-align:center;">Freq (Hz)</div>
+          <div style="text-align:center;">Gain (dB)</div>
+          <div style="text-align:center;">Q</div>
+        </div>
+        <div id="peq-rows"></div>
+      </div>
+    </section>
+
+    <!-- Section 5: Stage 2 Linear-Phase FIR -->
+    <section class="card" aria-label="Stage 2 Linear-Phase FIR">
+      <div class="card-header">
+        <h2 class="card-title">Stage 2: Linear-Phase FIR <small>(Dynamic GraphicEQ &bull; RootlessJamesDSP)</small></h2>
+      </div>
+
+      <div class="field" style="max-width:190px;">
+        <label class="lbl" for="s2-postgain">Post-Gain (dB)</label>
+        <input type="number" id="s2-postgain" step="0.1" min="-24" max="12" value="-5.5" style="font-family:var(--mono);" />
+      </div>
+
+      <div class="geq-grid" id="geq-grid"></div>
+
+      <div class="field">
+        <div class="card-header" style="gap:6px;">
+          <label class="lbl" for="geq-text" style="margin:0;">Raw GraphicEQ String</label>
+          <div class="row" style="gap:6px;">
+            <span class="badge badge-safe" id="geq-sync-badge">Synced 22 bands</span>
+            <button type="button" id="btn-apply-geq" class="btn-compact btn-emerald">Apply Text</button>
+          </div>
+        </div>
+        <textarea id="geq-text" spellcheck="false" autocomplete="off"></textarea>
+      </div>
+    </section>
+
+    <!-- Section 6: Web Audio A/B/C Test Bench -->
+    <section class="card" aria-label="Web Audio A/B/C Test Bench">
+      <div class="card-header">
+        <h2 class="card-title">A/B/C Test Bench <small>(Delay-Aligned &bull; ITU-R BS.1770-5)</small></h2>
+        <span class="readout" id="audio-sr-label">Audio: idle</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="field">
+          <label class="lbl" for="audio-source">Signal Source</label>
+          <select id="audio-source">
+            <option value="pink">Pink Noise</option>
+            <option value="drums">Drum Transient</option>
+            <option value="chords">Sub-Bass + Chords</option>
+            <option value="file" id="opt-audio-file" disabled>Loaded Audio File</option>
+          </select>
+        </div>
+        <div class="field">
+          <label class="lbl" for="master-vol">Master Volume (<span id="master-vol-val">70%</span>)</label>
+          <input type="range" id="master-vol" min="0" max="1" step="0.01" value="0.7" style="accent-color:var(--blue); margin-top:8px;" />
+        </div>
+      </div>
+
+      <div class="row">
+        <button type="button" id="btn-play" class="btn-primary">Play</button>
+        <button type="button" id="btn-load-audio">Load Audio File</button>
+        <input type="file" id="file-audio" class="hidden-input" accept="audio/*" />
+        <button type="button" id="btn-eq-loudness" class="btn-emerald">Equal Volume Level: OFF</button>
+      </div>
+
+      <div class="row">
+        <button type="button" class="btn-path active" data-path="A">A: Bypass</button>
+        <button type="button" class="btn-path" data-path="B">B: Stage 1</button>
+        <button type="button" class="btn-path" data-path="C">C: Stage 1 + 2</button>
+      </div>
+
+      <div class="meter-track" aria-label="Output level meter">
+        <div class="meter-fill" id="meter-fill"></div>
+      </div>
+      <div class="row" style="justify-content:space-between;">
+        <span class="readout" id="trim-readout">Trim: A 0.0 | B 0.0 | C 0.0 dB</span>
+        <span class="readout" id="lufs-readout">K-RMS: -- dB</span>
+      </div>
+    </section>
+
+    <!-- Section 7: Export -->
+    <section class="card" aria-label="Export">
+      <div class="card-header">
+        <h2 class="card-title">Export <small>(48 kHz &bull; 8192 taps)</small></h2>
+      </div>
+      <div class="row">
+        <button type="button" id="btn-export-wav" class="btn-primary">Download .WAV (32-bit Float)</button>
+        <button type="button" id="btn-export-apo">Download Equalizer APO (.txt)</button>
+        <button type="button" id="btn-copy-geq" class="btn-emerald">Copy GraphicEQ String</button>
+      </div>
+      <div class="readout">Exported mono IEEE 32-bit float WAV is unity-gain normalized in linear space, Blackman windowed, center-tapped at sample 4096 (strictly 48000 Hz, untouched by monitor-only loudness trims).</div>
+    </section>
+  </div>
+
+  <!-- Paste FR/Phase Modal -->
+  <div class="modal-backdrop" id="paste-modal" role="dialog" aria-modal="true" aria-labelledby="paste-modal-title">
+    <div class="modal">
+      <div class="card-header">
+        <h3 class="card-title" id="paste-modal-title">Paste 711 FR / Phase Data</h3>
+        <button type="button" id="btn-close-paste" class="btn-compact">Close</button>
+      </div>
+      <div class="readout">Accepts 2-column (Freq, dB) or 3-column (Freq, dB, Phase&deg;) separated by spaces, tabs, or commas.</div>
+      <textarea id="paste-textarea" style="min-height:150px;" placeholder="20 62.5&#10;31.5 61.8&#10;1000 58.2&#10;..."></textarea>
+      <div class="row" style="justify-content:flex-end;">
+        <button type="button" id="btn-import-paste" class="btn-primary">Import &amp; Auto-Split</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const FS = 48000;
+      const N_FFT = 8192;
+      const HALF_N = N_FFT >> 1;
+      const PLOT_PTS = 260;
+
+      // Exact log-spaced plot frequencies 20 Hz .. 20 kHz
+      const PLOT_FREQS = new Float64Array(PLOT_PTS);
+      for (let i = 0; i < PLOT_PTS; i++) {
+        PLOT_FREQS[i] = 20 * Math.pow(1000, i / (PLOT_PTS - 1));
+      }
+
+      // Common frequency anchors for modeled IEC-711 library
+      const LIB_F = [20, 31.5, 50, 80, 125, 200, 315, 500, 800, 1200, 1800, 2200, 3000, 4000, 5000, 5700, 7000, 8000, 10000, 12500, 16000, 20000];
+
+      function makeCurve(dbArr) {
+        return LIB_F.map((f, i) => [f, dbArr[i]]);
+      }
+
+      // Top 20 Famous IEC-711 IEMs (realistic modeled curves capturing signature peaks, dips, and rolls)
+      const IEM_LIBRARY = [
+        {
+          id: 'ex800st', name: 'Sony MDR-EX800ST',
+          fr: makeCurve([-4.5, -2.5, -0.8, 0.5, 1.2, 1.4, 1.0, 0.4, 0.0, 1.8, 5.2, 7.6, 5.8, 3.2, 5.6, 10.2, 3.4, -2.2, 4.8, 2.0, -3.5, -7.2])
+        },
+        {
+          id: 'zero2', name: '7Hz x Crinacle Zero:2',
+          fr: makeCurve([7.8, 7.4, 6.2, 4.1, 2.0, 0.5, 0.1, 0.0, 0.4, 2.2, 5.1, 6.8, 7.9, 6.5, 4.8, 4.0, 3.2, 6.5, 1.8, 1.0, -0.5, -2.5])
+        },
+        {
+          id: 'blessing3', name: 'Moondrop Blessing 3',
+          fr: makeCurve([5.5, 5.0, 3.8, 1.8, 0.5, -0.2, -0.2, 0.0, 0.6, 2.8, 6.2, 8.2, 9.5, 8.0, 6.2, 5.0, 4.2, 7.4, 3.8, 4.5, 2.2, -1.0])
+        },
+        {
+          id: 'aria', name: 'Moondrop Aria',
+          fr: makeCurve([7.2, 6.8, 5.4, 3.5, 1.8, 0.4, 0.0, 0.0, 0.5, 2.5, 5.8, 7.5, 8.4, 6.2, 4.0, 3.2, 2.5, 6.0, 1.2, 0.4, -1.8, -4.0])
+        },
+        {
+          id: 'chu2', name: 'Moondrop Chu II',
+          fr: makeCurve([7.5, 7.0, 5.8, 3.8, 1.9, 0.3, -0.1, 0.0, 0.5, 2.6, 5.8, 7.6, 8.6, 6.4, 4.2, 3.8, 3.2, 7.8, 2.0, 2.8, 0.5, -2.2])
+        },
+        {
+          id: 'hexa', name: 'Truthear Hexa',
+          fr: makeCurve([4.8, 4.4, 3.4, 1.6, 0.4, -0.1, 0.0, 0.0, 0.4, 2.3, 5.4, 7.2, 8.4, 6.8, 4.5, 3.5, 2.8, 6.8, 3.0, 4.0, 1.2, -1.5])
+        },
+        {
+          id: 'zerored', name: 'Truthear x Crinacle Zero:RED',
+          fr: makeCurve([6.6, 6.2, 5.0, 3.0, 1.2, 0.0, -0.2, 0.0, 0.4, 2.5, 5.6, 7.4, 8.6, 6.8, 4.4, 3.4, 2.6, 6.2, 2.2, 1.8, -0.2, -2.8])
+        },
+        {
+          id: 'ie600', name: 'Sennheiser IE 600',
+          fr: makeCurve([8.4, 7.8, 6.0, 3.4, 1.4, 0.2, -0.1, 0.0, 0.4, 2.0, 4.8, 6.4, 7.2, 5.8, 6.2, 7.8, 5.5, 9.6, 5.0, 6.5, 3.5, -0.5])
+        },
+        {
+          id: 'ie200', name: 'Sennheiser IE 200',
+          fr: makeCurve([5.2, 4.8, 3.6, 1.8, 0.5, 0.0, -0.1, 0.0, 0.4, 2.0, 4.6, 6.2, 6.8, 5.0, 4.2, 5.4, 3.0, 7.2, 2.5, 3.2, 0.8, -2.0])
+        },
+        {
+          id: 'ie900', name: 'Sennheiser IE 900',
+          fr: makeCurve([9.2, 8.6, 6.8, 4.0, 1.6, 0.2, -0.2, 0.0, 0.2, 1.4, 3.2, 4.2, 4.8, 5.2, 6.8, 7.6, 4.8, 8.8, 6.8, 8.2, 4.8, 0.5])
+        },
+        {
+          id: 'monarch3', name: 'Thieaudio Monarch MkIII',
+          fr: makeCurve([8.2, 7.6, 6.0, 3.2, 1.0, -0.2, -0.2, 0.0, 0.5, 2.6, 6.0, 8.0, 9.2, 7.4, 5.2, 4.4, 4.0, 7.8, 4.6, 5.8, 4.2, 1.2])
+        },
+        {
+          id: 'hype4', name: 'Thieaudio Hype 4',
+          fr: makeCurve([8.8, 8.2, 6.6, 3.8, 1.5, 0.1, -0.1, 0.0, 0.5, 2.4, 5.6, 7.4, 8.6, 6.8, 4.8, 4.0, 3.5, 7.4, 3.8, 4.8, 2.8, 0.0])
+        },
+        {
+          id: 'er2xr', name: 'Etymotic ER2XR',
+          fr: makeCurve([4.2, 4.0, 3.2, 2.0, 1.0, 0.4, 0.2, 0.0, 0.6, 3.4, 7.2, 9.6, 10.2, 7.8, 5.0, 3.6, 1.8, 3.2, 0.0, -1.8, -4.5, -8.0])
+        },
+        {
+          id: 'ierz1r', name: 'Sony IER-Z1R',
+          fr: makeCurve([9.6, 9.0, 7.2, 4.4, 1.8, 0.2, -0.2, 0.0, 0.2, 1.8, 4.4, 6.2, 6.4, 4.6, 3.8, 4.2, 4.6, 8.6, 5.2, 7.4, 4.5, 1.0])
+        },
+        {
+          id: 'ierm9', name: 'Sony IER-M9',
+          fr: makeCurve([4.6, 4.4, 3.8, 2.8, 1.8, 0.8, 0.3, 0.0, 0.2, 1.6, 3.8, 5.2, 5.4, 4.2, 3.0, 2.4, 1.8, 5.0, 1.6, 1.2, -1.0, -3.5])
+        },
+        {
+          id: 'se215', name: 'Shure SE215',
+          fr: makeCurve([6.8, 7.2, 7.0, 5.8, 3.8, 1.8, 0.8, 0.0, -0.4, 0.8, 2.6, 3.8, 4.2, 2.8, 1.2, 0.4, -1.2, 0.5, -3.5, -5.8, -8.2, -11.0])
+        },
+        {
+          id: 'cadenza', name: 'Kiwi Ears Cadenza',
+          fr: makeCurve([7.6, 7.2, 5.8, 3.6, 1.6, 0.4, 0.0, 0.0, 0.5, 2.4, 5.4, 7.2, 8.4, 6.6, 4.4, 3.8, 3.0, 6.6, 2.2, 1.6, -0.8, -3.2])
+        },
+        {
+          id: 'sa6mk2', name: 'Dunu SA6 Mk2',
+          fr: makeCurve([5.8, 5.6, 4.6, 2.8, 1.2, 0.2, 0.0, 0.0, 0.4, 2.2, 5.0, 6.8, 7.6, 5.8, 4.0, 3.2, 2.6, 6.4, 3.2, 4.2, 1.8, -1.2])
+        },
+        {
+          id: 's12pro', name: 'Letshuoer S12 Pro',
+          fr: makeCurve([8.4, 7.8, 6.2, 3.6, 1.4, 0.0, -0.2, 0.0, 0.5, 2.4, 5.6, 7.4, 8.8, 7.8, 6.8, 7.2, 6.2, 9.8, 5.4, 6.2, 3.8, 0.5])
+        },
+        {
+          id: 'timeless', name: '7Hz Timeless',
+          fr: makeCurve([8.0, 7.6, 6.2, 3.8, 1.6, 0.2, -0.1, 0.0, 0.5, 2.5, 5.8, 7.6, 8.8, 7.2, 5.8, 6.2, 5.4, 9.0, 4.6, 4.8, 2.2, -0.8])
+        }
+      ];
+
+      const TARGETS = {
+        harman2019: makeCurve([8.2, 7.6, 6.0, 3.4, 1.2, -0.2, -0.3, 0.0, 0.6, 3.2, 7.0, 9.2, 10.2, 8.0, 5.8, 4.8, 3.6, 3.0, 2.0, 0.8, -1.2, -3.5]),
+        ief2023:    makeCurve([6.4, 5.8, 4.4, 2.2, 0.6, -0.2, -0.2, 0.0, 0.5, 2.6, 6.0, 8.0, 9.0, 7.2, 5.2, 4.2, 3.0, 2.5, 1.8, 0.6, -1.0, -3.0]),
+        warm:       makeCurve([7.8, 7.2, 5.8, 3.8, 2.0, 0.8, 0.2, 0.0, 0.3, 2.0, 4.8, 6.4, 7.0, 5.2, 3.4, 2.4, 1.4, 0.8, -0.2, -1.4, -3.0, -5.0]),
+        flat:       makeCurve(LIB_F.map(() => 0))
+      };
+
+      // Exact Sony MDR-EX800ST defaults
+      const DEFAULT_S1_EX800ST = [
+        { en: true, type: 'LS', freq: 60, gain: 2.5, q: 0.7 },
+        { en: true, type: 'PK', freq: 250, gain: -1.0, q: 1.0 },
+        { en: true, type: 'PK', freq: 1400, gain: -1.5, q: 1.4 },
+        { en: true, type: 'PK', freq: 2200, gain: -2.8, q: 2.2 },
+        { en: true, type: 'PK', freq: 4000, gain: 1.5, q: 1.8 },
+        { en: true, type: 'PK', freq: 5700, gain: -6.5, q: 4.5 },
+        { en: true, type: 'PK', freq: 7800, gain: 5.5, q: 3.2 },
+        { en: true, type: 'PK', freq: 10300, gain: -3.5, q: 3.0 },
+        { en: true, type: 'HS', freq: 13500, gain: 6.0, q: 0.7 },
+        { en: true, type: 'HS', freq: 16500, gain: 5.5, q: 0.7 }
+      ];
+
+      const DEFAULT_STAGE2_EX800ST = [
+        { freq: 20, gain: 12.0 }, { freq: 31.5, gain: 4.2 }, { freq: 50, gain: 3.0 }, { freq: 80, gain: 1.8 },
+        { freq: 125, gain: 0.5 }, { freq: 200, gain: 0.0 }, { freq: 315, gain: -1.5 }, { freq: 400, gain: -1.2 },
+        { freq: 500, gain: -0.5 }, { freq: 630, gain: 0.0 }, { freq: 800, gain: 0.3 }, { freq: 1250, gain: 1.0 },
+        { freq: 2000, gain: 0.8 }, { freq: 3150, gain: 0.5 }, { freq: 4000, gain: 0.0 }, { freq: 5000, gain: -0.3 },
+        { freq: 6300, gain: 0.0 }, { freq: 8000, gain: 0.5 }, { freq: 10000, gain: -0.5 }, { freq: 12500, gain: 0.0 },
+        { freq: 16000, gain: 1.0 }, { freq: 20000, gain: 1.5 }
+      ];
+
+      const BASE_GEQ_FREQS = DEFAULT_STAGE2_EX800ST.map(n => n.freq);
+
+      // Mutable global state
+      let stage2Nodes = DEFAULT_STAGE2_EX800ST.map(n => ({ freq: n.freq, gain: n.gain }));
+
+      const state = {
+        iemId: 'ex800st',
+        targetId: 'harman2019',
+        customFR: null,
+        customName: null,
+        measuredPhase: null, // array of [freq, deg]
+        phaseSource: 'hilbert', // 'hilbert' | '3col' | 'file'
+        s1Preamp: -11.0,
+        s1Bands: DEFAULT_S1_EX800ST.map(b => ({ ...b })),
+        s2PostGain: -5.5,
+        traces: { raw: true, tgt: true, s1: true, s2: true, comb: true, final: true },
+        hoverX: null,
+        activePath: 'A',
+        eqLoudness: false,
+        playing: false,
+        trimDb: { A: 0, B: 0, C: 0 },
+        kRmsDb: { A: -24, B: -24, C: -24 }
+      };
+
+      const dsp = {
+        rawDb: new Float64Array(PLOT_PTS),
+        tgtDb: new Float64Array(PLOT_PTS),
+        s1Db: new Float64Array(PLOT_PTS),
+        s2Db: new Float64Array(PLOT_PTS),
+        combDb: new Float64Array(PLOT_PTS),
+        finalDb: new Float64Array(PLOT_PTS),
+        rawPhase: new Float64Array(PLOT_PTS),
+        s1Phase: new Float64Array(PLOT_PTS),
+        resPhase: new Float64Array(PLOT_PTS),
+        fir: new Float64Array(N_FFT),
+        preRingMs: 0,
+        ripplePct: 0,
+        maxSlope: 0
+      };
+
+      // DOM helper
+      const $ = id => document.getElementById(id);
+
+      let toastTimer = null;
+      function showToast(msg) {
+        const t = $('toast');
+        t.textContent = msg;
+        t.classList.add('show');
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => t.classList.remove('show'), 2400);
+      }
+
+      function showErr(msg) {
+        const el = $('err-banner');
+        el.textContent = msg;
+        el.style.display = 'block';
+      }
+
+      // ================= Math & Iterative Radix-2 FFT =================
+      function fftInPlace(re, im, inverse) {
+        const n = re.length;
+        // Bit-reversal permutation
+        for (let i = 1, j = 0; i < n; i++) {
+          let bit = n >> 1;
+          for (; j & bit; bit >>= 1) j ^= bit;
+          j ^= bit;
+          if (i < j) {
+            let t = re[i]; re[i] = re[j]; re[j] = t;
+            t = im[i]; im[i] = im[j]; im[j] = t;
+          }
+        }
+        // Cooley-Tukey butterfly stages
+        const dir = inverse ? 1 : -1;
+        for (let len = 2; len <= n; len <<= 1) {
+          const half = len >> 1;
+          const ang = dir * (2 * Math.PI / len);
+          const wStepR = Math.cos(ang);
+          const wStepI = Math.sin(ang);
+          for (let i = 0; i < n; i += len) {
+            let wr = 1, wi = 0;
+            for (let j = 0; j < half; j++) {
+              const u = i + j;
+              const v = u + half;
+              const tr = wr * re[v] - wi * im[v];
+              const ti = wr * im[v] + wi * re[v];
+              re[v] = re[u] - tr;
+              im[v] = im[u] - ti;
+              re[u] += tr;
+              im[u] += ti;
+              const nwr = wr * wStepR - wi * wStepI;
+              wi = wr * wStepI + wi * wStepR;
+              wr = nwr;
+            }
+          }
+        }
+        if (inverse) {
+          const invN = 1 / n;
+          for (let i = 0; i < n; i++) {
+            re[i] *= invN;
+            im[i] *= invN;
+          }
+        }
+      }
+
+      function interpLog(pts, f) {
+        if (!pts || pts.length === 0) return 0;
+        if (f <= pts[0][0]) return pts[0][1];
+        const last = pts.length - 1;
+        if (f >= pts[last][0]) return pts[last][1];
+        let lo = 0, hi = last;
+        while (hi - lo > 1) {
+          const mid = (lo + hi) >> 1;
+          if (pts[mid][0] <= f) lo = mid;
+          else hi = mid;
+        }
+        const f0 = pts[lo][0], f1 = pts[hi][0];
+        const t = Math.log(f / f0) / (Math.log(f1 / f0) + 1e-12);
+        return pts[lo][1] + (pts[hi][1] - pts[lo][1]) * t;
+      }
+
+      function wrapDeg(d) {
+        let x = ((d + 180) % 360 + 360) % 360 - 180;
+        return x;
+      }
+
+      // Exact RBJ Audio EQ Cookbook Biquad
+      function calcRBJ(band, fs) {
+        const fc = Math.max(10, Math.min(fs * 0.48, Number(band.freq) || 1000));
+        const gain = Number(band.gain) || 0;
+        const Q = Math.max(0.1, Math.min(20, Number(band.q) || 0.707));
+        const A = Math.pow(10, gain / 40);
+        const w0 = 2 * Math.PI * fc / fs;
+        const cosw = Math.cos(w0);
+        const sinw = Math.sin(w0);
+        let b0 = 1, b1 = 0, b2 = 0, a0 = 1, a1 = 0, a2 = 0;
+
+        if (band.type === 'PK') {
+          const alpha = sinw / (2 * Q);
+          b0 = 1 + alpha * A;
+          b1 = -2 * cosw;
+          b2 = 1 - alpha * A;
+          a0 = 1 + alpha / A;
+          a1 = -2 * cosw;
+          a2 = 1 - alpha / A;
+        } else if (band.type === 'LS') {
+          const alpha = sinw / (2 * Q);
+          const sq = 2 * Math.sqrt(A) * alpha;
+          b0 = A * ((A + 1) - (A - 1) * cosw + sq);
+          b1 = 2 * A * ((A - 1) - (A + 1) * cosw);
+          b2 = A * ((A + 1) - (A - 1) * cosw - sq);
+          a0 = (A + 1) + (A - 1) * cosw + sq;
+          a1 = -2 * ((A - 1) + (A + 1) * cosw);
+          a2 = (A + 1) + (A - 1) * cosw - sq;
+        } else if (band.type === 'HS') {
+          const alpha = sinw / (2 * Q);
+          const sq = 2 * Math.sqrt(A) * alpha;
+          b0 = A * ((A + 1) + (A - 1) * cosw + sq);
+          b1 = -2 * A * ((A - 1) + (A + 1) * cosw);
+          b2 = A * ((A + 1) + (A - 1) * cosw - sq);
+          a0 = (A + 1) - (A - 1) * cosw + sq;
+          a1 = 2 * ((A - 1) - (A + 1) * cosw);
+          a2 = (A + 1) - (A - 1) * cosw - sq;
+        }
+
+        return {
+          ff: [b0 / a0, b1 / a0, b2 / a0],
+          fb: [1, a1 / a0, a2 / a0]
+        };
+      }
+
+      function evalCascade(bqs, f, fs) {
+        const w = 2 * Math.PI * f / fs;
+        const c1 = Math.cos(w), s1 = -Math.sin(w);
+        const c2 = Math.cos(2 * w), s2 = -Math.sin(2 * w);
+        let re = 1, im = 0;
+        for (let i = 0; i < bqs.length; i++) {
+          const { ff, fb } = bqs[i];
+          const nr = ff[0] + ff[1] * c1 + ff[2] * c2;
+          const ni = ff[1] * s1 + ff[2] * s2;
+          const dr = fb[0] + fb[1] * c1 + fb[2] * c2;
+          const di = fb[1] * s1 + fb[2] * s2;
+          const den = dr * dr + di * di + 1e-24;
+          const qr = (nr * dr + ni * di) / den;
+          const qi = (ni * dr - nr * di) / den;
+          const nre = re * qr - im * qi;
+          const nim = re * qi + im * qr;
+          re = nre;
+          im = nim;
+        }
+        return {
+          magDb: 20 * Math.log10(Math.hypot(re, im) + 1e-18),
+          phaseDeg: Math.atan2(im, re) * 180 / Math.PI
+        };
+      }
+
+      // Linear-phase FIR synthesis at any sample rate
+      function synthesizeLinearPhaseFIR(nodes, fs, N) {
+        const sorted = nodes
+          .map(n => [Math.max(10, Math.min(fs * 0.49, Number(n.freq) || 1000)), Number(n.gain) || 0])
+          .sort((a, b) => a[0] - b[0]);
+
+        const re = new Float64Array(N);
+        const im = new Float64Array(N);
+        const half = N >> 1;
+
+        for (let k = 0; k <= half; k++) {
+          const f = k * fs / N;
+          const db = f < 10 ? sorted[0][1] : interpLog(sorted, f);
+          const mag = Math.pow(10, db / 20);
+          re[k] = mag;
+          if (k > 0 && k < half) re[N - k] = mag;
+        }
+
+        fftInPlace(re, im, true);
+
+        // Circular shift to center + Blackman window
+        const fir = new Float64Array(N);
+        for (let n = 0; n < N; n++) {
+          const src = (n - half + N) % N;
+          const w = 0.42 - 0.5 * Math.cos(2 * Math.PI * n / (N - 1)) + 0.08 * Math.cos(4 * Math.PI * n / (N - 1));
+          fir[n] = re[src] * w;
+        }
+        return fir;
+      }
+
+      // Hilbert minimum-phase derivation from magnitude spectrum
+      function computeHilbertMinPhase(frPts) {
+        const re = new Float64Array(N_FFT);
+        const im = new Float64Array(N_FFT);
+        for (let k = 0; k <= HALF_N; k++) {
+          const f = Math.max(20, Math.min(20000, k * FS / N_FFT));
+          const db = interpLog(frPts, f);
+          const lnMag = (db / 20) * Math.LN10;
+          re[k] = lnMag;
+          if (k > 0 && k < HALF_N) re[N_FFT - k] = lnMag;
+        }
+        fftInPlace(re, im, true); // real cepstrum
+        for (let n = 1; n < HALF_N; n++) {
+          re[n] *= 2;
+          im[n] *= 2;
+        }
+        for (let n = HALF_N + 1; n < N_FFT; n++) {
+          re[n] = 0;
+          im[n] = 0;
+        }
+        fftInPlace(re, im, false);
+        const phaseAtBin = new Float64Array(HALF_N + 1);
+        for (let k = 0; k <= HALF_N; k++) {
+          phaseAtBin[k] = im[k] * 180 / Math.PI;
+        }
+        return phaseAtBin;
+      }
+
+      function getActiveIEM() {
+        return IEM_LIBRARY.find(x => x.id === state.iemId) || IEM_LIBRARY[0];
+      }
+
+      function getActiveFR() {
+        return state.customFR || getActiveIEM().fr;
+      }
+
+      function getSortedStage2() {
+        return stage2Nodes
+          .map(n => [Math.max(10, Math.min(24000, Number(n.freq) || 1000)), Number(n.gain) || 0])
+          .sort((a, b) => a[0] - b[0]);
+      }
+
+      // ================= Main DSP Recomputation =================
+      function recomputeDSP() {
+        try {
+          const rawFR = getActiveFR();
+          const tgtFR = TARGETS[state.targetId] || TARGETS.harman2019;
+          const s2Pts = getSortedStage2();
+          const activeBqs = state.s1Bands.filter(b => b.en).map(b => calcRBJ(b, FS));
+
+          // Phase source
+          let hilbertBins = null;
+          if (!state.measuredPhase) {
+            hilbertBins = computeHilbertMinPhase(rawFR);
+          }
+
+          for (let i = 0; i < PLOT_PTS; i++) {
+            const f = PLOT_FREQS[i];
+            const raw = interpLog(rawFR, f);
+            const tgt = interpLog(tgtFR, f);
+            const s1Eval = evalCascade(activeBqs, f, FS);
+            const s2 = interpLog(s2Pts, f);
+            const comb = s1Eval.magDb + s2;
+
+            dsp.rawDb[i] = raw;
+            dsp.tgtDb[i] = tgt;
+            dsp.s1Db[i] = s1Eval.magDb;
+            dsp.s2Db[i] = s2;
+            dsp.combDb[i] = comb;
+            dsp.finalDb[i] = raw + comb;
+
+            let rPh = 0;
+            if (state.measuredPhase) {
+              rPh = interpLog(state.measuredPhase, f);
+            } else {
+              const bin = Math.min(HALF_N, Math.max(0, Math.round(f * N_FFT / FS)));
+              rPh = hilbertBins[bin];
+            }
+            dsp.rawPhase[i] = wrapDeg(rPh);
+            dsp.s1Phase[i] = wrapDeg(s1Eval.phaseDeg);
+            dsp.resPhase[i] = wrapDeg(rPh + s1Eval.phaseDeg);
+          }
+
+          // Synthesize linear-phase FIR
+          dsp.fir = synthesizeLinearPhaseFIR(stage2Nodes, FS, N_FFT);
+
+          // Pre-ringing metrics
+          const peakIdx = HALF_N;
+          const mainPeak = Math.abs(dsp.fir[peakIdx]) + 1e-12;
+          let maxPreAbs = 0;
+          let preStartIdx = peakIdx;
+          const thresh = mainPeak * 0.015;
+          const searchStart = Math.max(0, peakIdx - Math.round(0.012 * FS));
+
+          for (let n = searchStart; n < peakIdx - 1; n++) {
+            const a = Math.abs(dsp.fir[n]);
+            if (a > maxPreAbs) maxPreAbs = a;
+            if (preStartIdx === peakIdx && a >= thresh) preStartIdx = n;
+          }
+
+          dsp.ripplePct = (maxPreAbs / mainPeak) * 100;
+          dsp.preRingMs = ((peakIdx - preStartIdx) / FS) * 1000;
+
+          let maxSlope = 0;
+          for (let i = 1; i < s2Pts.length; i++) {
+            const oct = Math.log2(Math.max(10, s2Pts[i][0]) / Math.max(10, s2Pts[i - 1][0]));
+            if (oct > 0.01) {
+              const sl = Math.abs(s2Pts[i][1] - s2Pts[i - 1][1]) / oct;
+              if (sl > maxSlope) maxSlope = sl;
+            }
+          }
+          dsp.maxSlope = maxSlope;
+
+          updateStatusUI();
+          computeLoudnessTrims();
+          if (audioEngine.ctx) {
+            audioEngine.rebuildFilters();
+          }
+        } catch (err) {
+          showErr('DSP error: ' + err.message);
+        }
+      }
+
+      function updateStatusUI() {
+        const badge = $('prering-badge');
+        const msEl = $('prering-ms');
+        let cls = 'badge-safe', bigCls = 'prering-big', txt = 'SAFE';
+        if (dsp.preRingMs > 2.0 || dsp.ripplePct > 18 || dsp.maxSlope > 12) {
+          cls = 'badge-high'; bigCls = 'prering-big high'; txt = 'HIGH';
+        } else if (dsp.preRingMs > 1.0 || dsp.ripplePct > 8 || dsp.maxSlope > 8) {
+          cls = 'badge-caution'; bigCls = 'prering-big caution'; txt = 'CAUTION';
+        }
+        badge.className = 'badge ' + cls;
+        badge.textContent = txt;
+        msEl.className = bigCls;
+        msEl.textContent = dsp.preRingMs.toFixed(2) + ' ms';
+        $('prering-ripple').textContent = 'ripple ' + dsp.ripplePct.toFixed(1) + '%';
+        $('prering-slope').textContent = 'Max slope: ' + dsp.maxSlope.toFixed(1) + ' dB/oct';
+
+        const phBadge = $('phase-source-badge');
+        const rstBtn = $('btn-reset-phase');
+        if (state.measuredPhase) {
+          phBadge.textContent = 'Measured Phase';
+          rstBtn.style.display = 'inline-flex';
+        } else {
+          phBadge.textContent = 'Hilbert Min-Phase';
+          rstBtn.style.display = 'none';
+        }
+      }
+
+      // ================= Greedy Matching-Pursuit Auto-Split =================
+      function applyEX800STDefaults(showMsg) {
+        state.s1Bands = DEFAULT_S1_EX800ST.map(b => ({ ...b }));
+        state.s1Preamp = -11.0;
+        stage2Nodes = DEFAULT_STAGE2_EX800ST.map(n => ({ freq: n.freq, gain: n.gain }));
+        state.s2PostGain = -5.5;
+        $('s1-preamp').value = '-11.0';
+        $('s2-postgain').value = '-5.5';
+        renderPEQTable();
+        renderStage2Sliders(true);
+        recomputeDSP();
+        scheduleDraw();
+        if (showMsg) showToast('Loaded Sony MDR-EX800ST custom defaults');
+      }
+
+      function autoSplit(silent) {
+        const rawFR = getActiveFR();
+        const tgtFR = TARGETS[state.targetId] || TARGETS.harman2019;
+
+        // Median-normalize raw vs target around 500-2000 Hz
+        const refFreqs = [500, 630, 800, 1000, 1250, 1600, 2000];
+        const diffs = refFreqs.map(f => interpLog(tgtFR, f) - interpLog(rawFR, f)).sort((a, b) => a - b);
+        const medianOff = diffs[diffs.length >> 1];
+
+        const totalErr = new Float64Array(PLOT_PTS);
+        for (let i = 0; i < PLOT_PTS; i++) {
+          const f = PLOT_FREQS[i];
+          totalErr[i] = (interpLog(tgtFR, f) - interpLog(rawFR, f)) - medianOff;
+        }
+
+        // Broad smoothed macro error (~0.85 octave moving average)
+        const macroErr = new Float64Array(PLOT_PTS);
+        const win = 14;
+        for (let i = 0; i < PLOT_PTS; i++) {
+          let sum = 0, wsum = 0;
+          for (let j = -win; j <= win; j++) {
+            const k = i + j;
+            if (k >= 0 && k < PLOT_PTS) {
+              const w = 1 - Math.abs(j) / (win + 1);
+              sum += totalErr[k] * w;
+              wsum += w;
+            }
+          }
+          macroErr[i] = sum / wsum;
+        }
+
+        // Sharp local residual for Stage 1 PEQ matching pursuit
+        const sharpRes = new Float64Array(PLOT_PTS);
+        for (let i = 0; i < PLOT_PTS; i++) sharpRes[i] = totalErr[i] - macroErr[i];
+
+        const picked = [];
+        const newBands = [];
+
+        for (let slot = 0; slot < 10; slot++) {
+          let bestIdx = -1, bestScore = 0;
+          for (let i = 3; i < PLOT_PTS - 3; i++) {
+            const f = PLOT_FREQS[i];
+            if (f < 28 || f > 18000) continue;
+            if (picked.some(pf => Math.abs(Math.log2(f / pf)) < 0.20)) continue;
+            const a = Math.abs(sharpRes[i]);
+            if (a > bestScore) {
+              bestScore = a;
+              bestIdx = i;
+            }
+          }
+
+          if (bestIdx === -1 || bestScore < 0.35) {
+            // Remaining slots: add gentle shelf if sub-bass/air residual remains, else disabled placeholder
+            const subR = totalErr[2] - (newBands.length ? evalCascade(newBands.map(b => calcRBJ(b, FS)), PLOT_FREQS[2], FS).magDb : 0);
+            const airR = totalErr[PLOT_PTS - 6] - (newBands.length ? evalCascade(newBands.map(b => calcRBJ(b, FS)), PLOT_FREQS[PLOT_PTS - 6], FS).magDb : 0);
+            if (!picked.some(pf => pf < 90) && Math.abs(subR) >= 0.8) {
+              const b = { en: true, type: 'LS', freq: 70, gain: Math.max(-9, Math.min(9, Math.round(subR * 5) / 10)), q: 0.7 };
+              newBands.push(b);
+              picked.push(70);
+            } else if (!picked.some(pf => pf > 12000) && Math.abs(airR) >= 0.8) {
+              const b = { en: true, type: 'HS', freq: 13500, gain: Math.max(-9, Math.min(9, Math.round(airR * 5) / 10)), q: 0.7 };
+              newBands.push(b);
+              picked.push(13500);
+            } else {
+              newBands.push({ en: false, type: 'PK', freq: Math.round(1000 * Math.pow(1.25, slot)), gain: 0.0, q: 1.4 });
+            }
+            continue;
+          }
+
+          const fc = Math.round(PLOT_FREQS[bestIdx]);
+          const peakVal = sharpRes[bestIdx];
+          const gain = Math.max(-12, Math.min(10, Math.round(peakVal * 10) / 10));
+
+          // Estimate Q from half-height bandwidth
+          const halfH = Math.abs(peakVal) * 0.5;
+          let loIdx = bestIdx, hiIdx = bestIdx;
+          while (loIdx > 0 && Math.sign(sharpRes[loIdx]) === Math.sign(peakVal) && Math.abs(sharpRes[loIdx]) > halfH) loIdx--;
+          while (hiIdx < PLOT_PTS - 1 && Math.sign(sharpRes[hiIdx]) === Math.sign(peakVal) && Math.abs(sharpRes[hiIdx]) > halfH) hiIdx++;
+          const bwOct = Math.max(0.18, Math.log2(PLOT_FREQS[hiIdx] / Math.max(10, PLOT_FREQS[loIdx])));
+          const qEst = Math.max(1.2, Math.min(6.0, Math.round((1.41 / bwOct) * 10) / 10));
+
+          const band = { en: true, type: 'PK', freq: fc, gain, q: qEst };
+          newBands.push(band);
+          picked.push(fc);
+
+          const bq = [calcRBJ(band, FS)];
+          for (let i = 0; i < PLOT_PTS; i++) {
+            sharpRes[i] -= evalCascade(bq, PLOT_FREQS[i], FS).magDb;
+          }
+        }
+
+        // Sort Stage 1 bands by ascending frequency for clean readability
+        newBands.sort((a, b) => a.freq - b.freq);
+        state.s1Bands = newBands;
+
+        // Compute remaining broad residual for Stage 2 across 22 base bands
+        const activeBqs = state.s1Bands.filter(b => b.en).map(b => calcRBJ(b, FS));
+        stage2Nodes = BASE_GEQ_FREQS.map(f => {
+          const tErr = (interpLog(tgtFR, f) - interpLog(rawFR, f)) - medianOff;
+          const s1Mag = evalCascade(activeBqs, f, FS).magDb;
+          const rem = Math.max(-12, Math.min(12, Math.round((tErr - s1Mag) * 10) / 10));
+          return { freq: f, gain: rem };
+        });
+
+        // Safe preamp & postGain from peak boosts
+        let maxS1 = 0;
+        for (let i = 0; i < PLOT_PTS; i++) {
+          const m = evalCascade(activeBqs, PLOT_FREQS[i], FS).magDb;
+          if (m > maxS1) maxS1 = m;
+        }
+        let maxS2 = 0;
+        for (let i = 0; i < stage2Nodes.length; i++) {
+          if (stage2Nodes[i].gain > maxS2) maxS2 = stage2Nodes[i].gain;
+        }
+
+        state.s1Preamp = -Math.ceil((maxS1 + 0.5) * 2) / 2;
+        state.s2PostGain = -Math.ceil((maxS2 + 0.5) * 2) / 2;
+        $('s1-preamp').value = state.s1Preamp.toFixed(1);
+        $('s2-postgain').value = state.s2PostGain.toFixed(1);
+
+        renderPEQTable();
+        renderStage2Sliders(true);
+        recomputeDSP();
+        scheduleDraw();
+        if (!silent) showToast('Auto-Split complete');
+      }
+
+      // ================= UI Rendering =================
+      function populateIEMSelect(query) {
+        const sel = $('iem-select');
+        const q = (query || '').trim().toLowerCase();
+        sel.innerHTML = '';
+        const list = IEM_LIBRARY.filter(x => !q || x.name.toLowerCase().includes(q));
+        if (list.length === 0) {
+          const opt = document.createElement('option');
+          opt.value = state.iemId;
+          opt.textContent = 'No match';
+          sel.appendChild(opt);
+          return;
+        }
+        list.forEach(item => {
+          const opt = document.createElement('option');
+          opt.value = item.id;
+          opt.textContent = item.name;
+          if (item.id === state.iemId) opt.selected = true;
+          sel.appendChild(opt);
+        });
+      }
+
+      function renderPEQTable() {
+        const host = $('peq-rows');
+        host.innerHTML = '';
+        state.s1Bands.forEach((b, idx) => {
+          const row = document.createElement('div');
+          row.className = 'peq-grid-row';
+          row.innerHTML = `
+            <input type="checkbox" ${b.en ? 'checked' : ''} data-i="${idx}" data-k="en" aria-label="Enable band ${idx + 1}" />
+            <span class="idx">${idx + 1}</span>
+            <select data-i="${idx}" data-k="type" aria-label="Band ${idx + 1} type">
+              <option value="PK" ${b.type === 'PK' ? 'selected' : ''}>PK</option>
+              <option value="LS" ${b.type === 'LS' ? 'selected' : ''}>LS</option>
+              <option value="HS" ${b.type === 'HS' ? 'selected' : ''}>HS</option>
+            </select>
+            <input type="number" step="1" min="10" max="20000" value="${b.freq}" data-i="${idx}" data-k="freq" aria-label="Band ${idx + 1} frequency" />
+            <input type="number" step="0.1" min="-18" max="18" value="${b.gain}" data-i="${idx}" data-k="gain" aria-label="Band ${idx + 1} gain" />
+            <input type="number" step="0.05" min="0.1" max="15" value="${b.q}" data-i="${idx}" data-k="q" aria-label="Band ${idx + 1} Q" />
+          `;
+          host.appendChild(row);
+        });
+
+        host.querySelectorAll('input, select').forEach(el => {
+          const ev = (el.type === 'checkbox' || el.tagName === 'SELECT') ? 'change' : 'input';
+          el.addEventListener(ev, e => {
+            const i = Number(e.target.dataset.i);
+            const k = e.target.dataset.k;
+            if (k === 'en') state.s1Bands[i].en = e.target.checked;
+            else if (k === 'type') state.s1Bands[i].type = e.target.value;
+            else {
+              const val = parseFloat(e.target.value);
+              if (Number.isFinite(val)) state.s1Bands[i][k] = val;
+            }
+            recomputeDSP();
+            scheduleDraw();
+          });
+        });
+      }
+
+      function formatFreqLabel(f) {
+        if (f >= 1000) {
+          const k = f / 1000;
+          return (Number.isInteger(k) ? k : Number(k.toFixed(2))) + 'k';
+        }
+        return Number.isInteger(f) ? String(f) : String(Number(f.toFixed(1)));
+      }
+
+      function formatGEQString() {
+        return 'GraphicEQ: ' + stage2Nodes
+          .map(n => `${Number(n.freq)} ${Number(n.gain).toFixed(1)}`)
+          .join('; ');
+      }
+
+      function updateSyncBadge(text, ok) {
+        const b = $('geq-sync-badge');
+        b.textContent = text;
+        b.className = 'badge ' + (ok ? 'badge-safe' : 'badge-caution');
+      }
+
+      function renderStage2Sliders(syncTextarea) {
+        const grid = $('geq-grid');
+        grid.innerHTML = '';
+        stage2Nodes.forEach((node, idx) => {
+          const card = document.createElement('div');
+          card.className = 'geq-card';
+          const v = Number(node.gain);
+          const sign = v >= 0 ? '+' : '';
+          card.innerHTML = `
+            <span class="geq-freq">${formatFreqLabel(node.freq)}</span>
+            <input type="range" min="-18" max="18" step="0.1" value="${v}" data-i="${idx}" aria-label="${formatFreqLabel(node.freq)} Hz gain" />
+            <span class="geq-val" id="geq-val-${idx}">${sign}${v.toFixed(1)}</span>
+          `;
+          grid.appendChild(card);
+        });
+
+        grid.querySelectorAll('input[type="range"]').forEach(el => {
+          el.addEventListener('input', e => {
+            const i = Number(e.target.dataset.i);
+            const v = parseFloat(e.target.value);
+            stage2Nodes[i].gain = v;
+            const valEl = $('geq-val-' + i);
+            if (valEl) valEl.textContent = (v >= 0 ? '+' : '') + v.toFixed(1);
+            $('geq-text').value = formatGEQString();
+            updateSyncBadge(`Synced ${stage2Nodes.length} bands`, true);
+            recomputeDSP();
+            scheduleDraw();
+          });
+        });
+
+        if (syncTextarea) {
+          $('geq-text').value = formatGEQString();
+          updateSyncBadge(`Synced ${stage2Nodes.length} bands`, true);
+        }
+      }
+
+      function parseFreqToken(tok) {
+        const clean = String(tok || '').trim().toLowerCase().replace(/hz$/, '');
+        if (clean.endsWith('k')) {
+          const n = parseFloat(clean.slice(0, -1));
+          return Number.isFinite(n) ? n * 1000 : NaN;
+        }
+        return parseFloat(clean);
+      }
+
+      function parseGraphicEQText(raw, sortNodes, rewriteTextarea) {
+        const stripped = String(raw || '').replace(/^\s*GraphicEQ:\s*/i, '').trim();
+        if (!stripped) {
+          updateSyncBadge('Empty GraphicEQ', false);
+          return false;
+        }
+        const segments = stripped.split(/[;\n]+/);
+        const parsed = [];
+        for (let i = 0; i < segments.length; i++) {
+          const s = segments[i].trim();
+          if (!s) continue;
+          const parts = s.split(/[\s,]+/);
+          if (parts.length < 2) continue;
+          const f = parseFreqToken(parts[0]);
+          const g = parseFloat(parts[1]);
+          if (Number.isFinite(f) && Number.isFinite(g) && f >= 10 && f <= 24000 && g >= -30 && g <= 30) {
+            parsed.push({ freq: f, gain: g });
+          }
+        }
+        if (parsed.length < 2) {
+          updateSyncBadge('Need >= 2 valid pairs', false);
+          return false;
+        }
+        if (sortNodes) parsed.sort((a, b) => a.freq - b.freq);
+        stage2Nodes = parsed;
+        renderStage2Sliders(rewriteTextarea);
+        if (!rewriteTextarea) {
+          updateSyncBadge(`Synced ${stage2Nodes.length} bands`, true);
+        }
+        recomputeDSP();
+        scheduleDraw();
+        return true;
+      }
+
+      // ================= Parsers (FR / 3-Col / Phase-Only) =================
+      function parseFRAndOptionalPhase(text) {
+        const lines = String(text || '').split(/\r?\n/);
+        const fr = [];
+        const ph = [];
+        let hasPhase = false;
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i].trim();
+          if (!l || l.startsWith('#') || l.startsWith('*') || l.startsWith('//')) continue;
+          const parts = l.split(/[\s,;\t]+/);
+          if (parts.length < 2) continue;
+          const f = parseFloat(parts[0]);
+          const d = parseFloat(parts[1]);
+          if (!Number.isFinite(f) || !Number.isFinite(d) || f < 10 || f > 24000) continue;
+          fr.push([f, d]);
+          if (parts.length >= 3) {
+            const p = parseFloat(parts[2]);
+            if (Number.isFinite(p)) {
+              ph.push([f, p]);
+              hasPhase = true;
+            }
+          }
+        }
+        if (fr.length < 3) return null;
+        fr.sort((a, b) => a[0] - b[0]);
+        if (hasPhase && ph.length >= 3) {
+          ph.sort((a, b) => a[0] - b[0]);
+          return { fr, phase: ph };
+        }
+        return { fr, phase: null };
+      }
+
+      function parsePhaseOnly(text) {
+        const lines = String(text || '').split(/\r?\n/);
+        const ph = [];
+        for (let i = 0; i < lines.length; i++) {
+          const l = lines[i].trim();
+          if (!l || l.startsWith('#') || l.startsWith('*') || l.startsWith('//')) continue;
+          const parts = l.split(/[\s,;\t]+/);
+          if (parts.length < 2) continue;
+          const f = parseFloat(parts[0]);
+          const p = parseFloat(parts[1]);
+          if (!Number.isFinite(f) || !Number.isFinite(p) || f < 10 || f > 24000) continue;
+          ph.push([f, p]);
+        }
+        if (ph.length < 3) return null;
+        ph.sort((a, b) => a[0] - b[0]);
+        return ph;
+      }
+
+      // ================= Deterministic ITU-R BS.1770-5 K-Weighting =================
+      const _kNoise = (function () {
+        const len = 48000; // 1s deterministic pink noise for fast instant math
+        const out = new Float32Array(len);
+        let seed = 123456789;
+        let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+        for (let i = 0; i < len; i++) {
+          seed = (seed * 1664525 + 1013904223) >>> 0;
+          const white = (seed / 4294967296) * 2 - 1;
+          b0 = 0.99886 * b0 + white * 0.0555179;
+          b1 = 0.99332 * b1 + white * 0.0750759;
+          b2 = 0.96900 * b2 + white * 0.1538520;
+          b3 = 0.86650 * b3 + white * 0.3104856;
+          b4 = 0.55000 * b4 + white * 0.5329522;
+          b5 = -0.7616 * b5 - white * 0.0168980;
+          out[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + white * 0.5362) * 0.05;
+          b6 = white * 0.115926;
+        }
+        return out;
+      })();
+
+      function getKWeightCoeffs(fs) {
+        // ITU-R BS.1770-5 Stage 1 pre-filter (high shelf) & Stage 2 RLB high-pass
+        const shelf = {
+          ff: [1.53512485958697, -2.69169618940638, 1.19839281085285],
+          fb: [1.0, -1.69065929318241, 0.73248077421585]
+        };
+        const hp = {
+          ff: [1.0, -2.0, 1.0],
+          fb: [1.0, -1.99004745483398, 0.99007225036621]
+        };
+        return [shelf, hp];
+      }
+
+      function computeLoudnessTrims() {
+        const kBqs = getKWeightCoeffs(FS);
+        const s1Bqs = state.s1Bands.filter(b => b.en).map(b => calcRBJ(b, FS));
+        const s1Lin = Math.pow(10, (Number(state.s1Preamp) || 0) / 20);
+        const s2Lin = Math.pow(10, (Number(state.s2PostGain) || 0) / 20);
+        const s2Pts = getSortedStage2();
+
+        // Frequency-domain K-weighted energy integration over 20 Hz..20 kHz
+        let sumA = 0, sumB = 0, sumC = 0;
+        for (let i = 0; i < PLOT_PTS; i++) {
+          const f = PLOT_FREQS[i];
+          const kMag = Math.pow(10, evalCascade(kBqs, f, FS).magDb / 20);
+          const pinkW = 1 / Math.sqrt(f / 1000); // equal energy per octave weighting
+          const s1Mag = Math.pow(10, evalCascade(s1Bqs, f, FS).magDb / 20) * s1Lin;
+          const s2Mag = Math.pow(10, interpLog(s2Pts, f) / 20) * s2Lin;
+          const w = kMag * pinkW;
+          sumA += w * w;
+          sumB += (w * s1Mag) * (w * s1Mag);
+          sumC += (w * s1Mag * s2Mag) * (w * s1Mag * s2Mag);
+        }
+
+        const rmsA = 10 * Math.log10(sumA / PLOT_PTS + 1e-18);
+        const rmsB = 10 * Math.log10(sumB / PLOT_PTS + 1e-18);
+        const rmsC = 10 * Math.log10(sumC / PLOT_PTS + 1e-18);
+
+        state.kRmsDb = { A: rmsA, B: rmsB, C: rmsC };
+        const minRms = Math.min(rmsA, rmsB, rmsC);
+        state.trimDb = {
+          A: minRms - rmsA,
+          B: minRms - rmsB,
+          C: minRms - rmsC
+        };
+
+        const tr = state.trimDb;
+        $('trim-readout').textContent = state.eqLoudness
+          ? `Trim: A ${tr.A.toFixed(1)} | B ${tr.B.toFixed(1)} | C ${tr.C.toFixed(1)} dB`
+          : 'Trim: A 0.0 | B 0.0 | C 0.0 dB (OFF)';
+
+        const cur = state.kRmsDb[state.activePath];
+        $('lufs-readout').textContent = `K-RMS: ${cur.toFixed(1)} dB`;
+
+        if (audioEngine.ctx) {
+          audioEngine.applyPathGains();
+        }
+      }
+
+      // ================= Canvas Plots (Mobile-Resilient) =================
+      let rafPending = false;
+      function scheduleDraw() {
+        if (rafPending) return;
+        rafPending = true;
+        requestAnimationFrame(() => {
+          rafPending = false;
+          try {
+            drawMagnitude();
+            drawPhase();
+            drawIR();
+          } catch (e) {
+            showErr('Plot draw error: ' + e.message);
+          }
+        });
+      }
+
+      function prepCanvas(canvas) {
+        const rect = canvas.getBoundingClientRect();
+        const pw = canvas.parentElement ? canvas.parentElement.clientWidth : 340;
+        const ph = canvas.parentElement ? canvas.parentElement.clientHeight : 200;
+        const w = Math.max(100, Math.round(rect.width || pw));
+        const h = Math.max(100, Math.round(rect.height || ph));
+        const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        const ctx = canvas.getContext('2d');
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        ctx.clearRect(0, 0, w, h);
+        return { ctx, w, h };
+      }
+
+      function xOfFreq(f, padL, plotW) {
+        return padL + (Math.log10(f / 20) / Math.log10(1000)) * plotW;
+      }
+
+      function drawGridFreqs(ctx, padL, padT, plotW, plotH) {
+        const ticks = [20, 50, 100, 200, 500, 1000, 2000, 5000, 10000, 20000];
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.lineWidth = 1;
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        ticks.forEach(f => {
+          const x = xOfFreq(f, padL, plotW);
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.stroke();
+          const lbl = f >= 1000 ? (f / 1000) + 'k' : String(f);
+          ctx.fillText(lbl, x, padT + plotH + 13);
+        });
+      }
+
+      function drawLine(ctx, arr, yFn, padL, plotW, color, width, dash) {
+        ctx.save();
+        ctx.strokeStyle = color;
+        ctx.lineWidth = width;
+        if (dash) ctx.setLineDash(dash);
+        ctx.beginPath();
+        for (let i = 0; i < PLOT_PTS; i++) {
+          const x = xOfFreq(PLOT_FREQS[i], padL, plotW);
+          const y = yFn(arr[i]);
+          if (i === 0) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawMagnitude() {
+        const { ctx, w, h } = prepCanvas($('canvas-mag'));
+        const padL = 34, padR = 10, padT = 12, padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const minDb = -18, maxDb = 18;
+        const yOf = db => padT + ((maxDb - Math.max(minDb, Math.min(maxDb, db))) / (maxDb - minDb)) * plotH;
+
+        drawGridFreqs(ctx, padL, padT, plotW, plotH);
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        [-18, -12, -6, 0, 6, 12, 18].forEach(db => {
+          const y = yOf(db);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          ctx.fillText((db > 0 ? '+' : '') + db, padL - 5, y + 3);
+        });
+
+        // 0 dB emphasis
+        ctx.strokeStyle = 'rgba(148,163,184,0.32)';
+        ctx.beginPath();
+        ctx.moveTo(padL, yOf(0));
+        ctx.lineTo(padL + plotW, yOf(0));
+        ctx.stroke();
+
+        if (state.traces.raw) drawLine(ctx, dsp.rawDb, yOf, padL, plotW, '#38bdf8', 1.8);
+        if (state.traces.tgt) drawLine(ctx, dsp.tgtDb, yOf, padL, plotW, '#94a3b8', 1.5, [4, 4]);
+        if (state.traces.s1) drawLine(ctx, dsp.s1Db, yOf, padL, plotW, '#a78bfa', 1.8);
+        if (state.traces.s2) drawLine(ctx, dsp.s2Db, yOf, padL, plotW, '#34d399', 1.8);
+        if (state.traces.comb) drawLine(ctx, dsp.combDb, yOf, padL, plotW, '#fbbf24', 1.6, [2, 3]);
+        if (state.traces.final) drawLine(ctx, dsp.finalDb, yOf, padL, plotW, '#e2e8f0', 2.2);
+
+        if (state.hoverX !== null && state.hoverX >= 0 && state.hoverX <= 1) {
+          const x = padL + state.hoverX * plotW;
+          const idx = Math.min(PLOT_PTS - 1, Math.max(0, Math.round(state.hoverX * (PLOT_PTS - 1))));
+          ctx.strokeStyle = 'rgba(226,232,240,0.4)';
+          ctx.lineWidth = 1;
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.stroke();
+          $('mag-readout').textContent = `${Math.round(PLOT_FREQS[idx])} Hz | Raw ${dsp.rawDb[idx].toFixed(1)} | Δ ${dsp.combDb[idx].toFixed(1)} | Final ${dsp.finalDb[idx].toFixed(1)} dB`;
+        }
+      }
+
+      function drawPhase() {
+        const { ctx, w, h } = prepCanvas($('canvas-phase'));
+        const padL = 34, padR = 10, padT = 10, padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const yOf = deg => padT + ((180 - Math.max(-180, Math.min(180, deg))) / 360) * plotH;
+
+        drawGridFreqs(ctx, padL, padT, plotW, plotH);
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.14)';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'right';
+        [-180, -90, 0, 90, 180].forEach(deg => {
+          const y = yOf(deg);
+          ctx.beginPath();
+          ctx.moveTo(padL, y);
+          ctx.lineTo(padL + plotW, y);
+          ctx.stroke();
+          ctx.fillText(deg + '°', padL - 4, y + 3);
+        });
+
+        drawLine(ctx, dsp.rawPhase, yOf, padL, plotW, '#38bdf8', 1.7);
+        drawLine(ctx, dsp.s1Phase, yOf, padL, plotW, '#a78bfa', 1.6, [3, 3]);
+        drawLine(ctx, dsp.resPhase, yOf, padL, plotW, '#34d399', 2.0);
+
+        if (state.hoverX !== null && state.hoverX >= 0 && state.hoverX <= 1) {
+          const x = padL + state.hoverX * plotW;
+          const idx = Math.min(PLOT_PTS - 1, Math.max(0, Math.round(state.hoverX * (PLOT_PTS - 1))));
+          ctx.strokeStyle = 'rgba(226,232,240,0.4)';
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.stroke();
+          $('phase-readout').textContent = `${Math.round(PLOT_FREQS[idx])} Hz | Raw ${dsp.rawPhase[idx].toFixed(0)}° | S1 ${dsp.s1Phase[idx].toFixed(0)}° | Res ${dsp.resPhase[idx].toFixed(0)}°`;
+        }
+      }
+
+      function drawIR() {
+        const { ctx, w, h } = prepCanvas($('canvas-ir'));
+        const padL = 34, padR = 10, padT = 10, padB = 22;
+        const plotW = w - padL - padR;
+        const plotH = h - padT - padB;
+        const spanMs = 12;
+        const halfSamp = Math.round((spanMs / 1000) * FS);
+        const start = HALF_N - halfSamp;
+        const end = HALF_N + halfSamp;
+
+        let maxAbs = 1e-6;
+        for (let i = start; i <= end; i++) {
+          const a = Math.abs(dsp.fir[i]);
+          if (a > maxAbs) maxAbs = a;
+        }
+
+        // Highlight pre-ringing region (t < 0 ms)
+        ctx.fillStyle = 'rgba(251, 191, 36, 0.07)';
+        ctx.fillRect(padL, padT, plotW * 0.5, plotH);
+
+        ctx.strokeStyle = 'rgba(148,163,184,0.16)';
+        ctx.fillStyle = '#64748b';
+        ctx.font = '10px ui-monospace, monospace';
+        ctx.textAlign = 'center';
+        [-12, -8, -4, 0, 4, 8, 12].forEach(ms => {
+          const x = padL + ((ms + spanMs) / (2 * spanMs)) * plotW;
+          ctx.beginPath();
+          ctx.moveTo(x, padT);
+          ctx.lineTo(x, padT + plotH);
+          ctx.stroke();
+          ctx.fillText(ms + 'ms', x, padT + plotH + 13);
+        });
+
+        const midY = padT + plotH * 0.5;
+        ctx.strokeStyle = 'rgba(148,163,184,0.32)';
+        ctx.beginPath();
+        ctx.moveTo(padL, midY);
+        ctx.lineTo(padL + plotW, midY);
+        ctx.stroke();
+
+        ctx.strokeStyle = '#34d399';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        for (let i = start; i <= end; i++) {
+          const t = (i - start) / (end - start);
+          const x = padL + t * plotW;
+          const y = midY - (dsp.fir[i] / maxAbs) * (plotH * 0.44);
+          if (i === start) ctx.moveTo(x, y);
+          else ctx.lineTo(x, y);
+        }
+        ctx.stroke();
+
+        $('ir-readout').textContent = `Pre-ring: ${dsp.preRingMs.toFixed(2)} ms | Peak ripple: ${dsp.ripplePct.toFixed(1)}%`;
+      }
+
+      function attachHover(canvasId) {
+        const c = $(canvasId);
+        const handler = clientX => {
+          const rect = c.getBoundingClientRect();
+          const padL = 34, padR = 10;
+          const norm = (clientX - rect.left - padL) / Math.max(1, rect.width - padL - padR);
+          state.hoverX = Math.max(0, Math.min(1, norm));
+          scheduleDraw();
+        };
+        c.addEventListener('mousemove', e => handler(e.clientX));
+        c.addEventListener('touchstart', e => { if (e.touches[0]) handler(e.touches[0].clientX); }, { passive: true });
+        c.addEventListener('touchmove', e => { if (e.touches[0]) handler(e.touches[0].clientX); }, { passive: true });
+        c.addEventListener('mouseleave', () => { state.hoverX = null; scheduleDraw(); });
+      }
+
+      // ================= Web Audio A/B/C Test Bench =================
+      const audioEngine = {
+        ctx: null,
+        srcNode: null,
+        customBuffer: null,
+        delayA: null,
+        delayB: null,
+        s1ChainB: [],
+        s1ChainC: [],
+        s1PreB: null,
+        s1PreC: null,
+        convC: null,
+        s2PostC: null,
+        trimA: null,
+        trimB: null,
+        trimC: null,
+        master: null,
+        analyser: null,
+        meterRaf: null,
+
+        ensureCtx() {
+          if (this.ctx) return this.ctx;
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) { showToast('Web Audio unavailable'); return null; }
+          const ctx = new AC();
+          this.ctx = ctx;
+
+          this.master = ctx.createGain();
+          this.master.gain.value = parseFloat($('master-vol').value) || 0.7;
+          this.analyser = ctx.createAnalyser();
+          this.analyser.fftSize = 1024;
+          this.master.connect(this.analyser);
+          this.analyser.connect(ctx.destination);
+
+          this.trimA = ctx.createGain();
+          this.trimB = ctx.createGain();
+          this.trimC = ctx.createGain();
+          this.trimA.connect(this.master);
+          this.trimB.connect(this.master);
+          this.trimC.connect(this.master);
+
+          const groupDelaySec = (N_FFT / 2) / ctx.sampleRate;
+          this.delayA = ctx.createDelay(1.0);
+          this.delayB = ctx.createDelay(1.0);
+          this.delayA.delayTime.value = groupDelaySec;
+          this.delayB.delayTime.value = groupDelaySec;
+
+          this.s1PreB = ctx.createGain();
+          this.s1PreC = ctx.createGain();
+          this.s2PostC = ctx.createGain();
+
+          this.convC = ctx.createConvolver();
+          // CRITICAL: disable normalization STRICTLY BEFORE assigning buffer
+          this.convC.normalize = false;
+
+          this.delayA.connect(this.trimA);
+          this.s1PreB.connect(this.delayB);
+          this.delayB.connect(this.trimB);
+          this.s1PreC.connect(this.convC);
+          this.convC.connect(this.s2PostC);
+          this.s2PostC.connect(this.trimC);
+
+          $('audio-sr-label').textContent = `Audio: ${ctx.sampleRate} Hz`;
+          this.rebuildFilters();
+          return ctx;
+        },
+
+        rebuildFilters() {
+          const ctx = this.ctx;
+          if (!ctx) return;
+          const fs = ctx.sampleRate;
+
+          // Update preamp & post-gain
+          this.s1PreB.gain.setTargetAtTime(Math.pow(10, (Number(state.s1Preamp) || 0) / 20), ctx.currentTime, 0.02);
+          this.s1PreC.gain.setTargetAtTime(Math.pow(10, (Number(state.s1Preamp) || 0) / 20), ctx.currentTime, 0.02);
+          this.s2PostC.gain.setTargetAtTime(Math.pow(10, (Number(state.s2PostGain) || 0) / 20), ctx.currentTime, 0.02);
+
+          // Rebuild Stage 1 RBJ IIRFilterNode chains for B & C
+          [...this.s1ChainB, ...this.s1ChainC].forEach(n => { try { n.disconnect(); } catch (_) {} });
+          this.s1ChainB = [];
+          this.s1ChainC = [];
+
+          const active = state.s1Bands.filter(b => b.en);
+          if (this.srcNode) {
+            try { this.srcNode.disconnect(); } catch (_) {}
+            this.srcNode.connect(this.delayA);
+
+            if (active.length > 0 && ctx.createIIRFilter) {
+              let prevB = this.srcNode;
+              let prevC = this.srcNode;
+              active.forEach(b => {
+                const c = calcRBJ(b, fs);
+                const fB = ctx.createIIRFilter(c.ff, c.fb);
+                const fC = ctx.createIIRFilter(c.ff, c.fb);
+                prevB.connect(fB);
+                prevC.connect(fC);
+                this.s1ChainB.push(fB);
+                this.s1ChainC.push(fC);
+                prevB = fB;
+                prevC = fC;
+              });
+              prevB.connect(this.s1PreB);
+              prevC.connect(this.s1PreC);
+            } else {
+              this.srcNode.connect(this.s1PreB);
+              this.srcNode.connect(this.s1PreC);
+            }
+          }
+
+          // Rebuild linear-phase FIR at audioCtx.sampleRate
+          const firAudio = synthesizeLinearPhaseFIR(stage2Nodes, fs, N_FFT);
+          const buf = ctx.createBuffer(1, N_FFT, fs);
+          const ch = buf.getChannelData(0);
+          for (let i = 0; i < N_FFT; i++) ch[i] = firAudio[i];
+          this.convC.normalize = false;
+          this.convC.buffer = buf;
+
+          this.applyPathGains();
+        },
+
+        applyPathGains() {
+          const ctx = this.ctx;
+          if (!ctx) return;
+          const now = ctx.currentTime;
+          ['A', 'B', 'C'].forEach(p => {
+            const on = state.activePath === p ? 1 : 0;
+            const db = state.eqLoudness ? state.trimDb[p] : 0;
+            const g = on * Math.pow(10, db / 20);
+            const node = p === 'A' ? this.trimA : (p === 'B' ? this.trimB : this.trimC);
+            node.gain.setTargetAtTime(g, now, 0.025);
+          });
+        },
+
+        makeSignalBuffer(type) {
+          const ctx = this.ctx;
+          const fs = ctx.sampleRate;
+          if (type === 'file' && this.customBuffer) return this.customBuffer;
+          const len = fs * 4;
+          const buf = ctx.createBuffer(1, len, fs);
+          const d = buf.getChannelData(0);
+
+          if (type === 'pink') {
+            let b0 = 0, b1 = 0, b2 = 0, b3 = 0, b4 = 0, b5 = 0, b6 = 0;
+            for (let i = 0; i < len; i++) {
+              const w = Math.random() * 2 - 1;
+              b0 = 0.99886 * b0 + w * 0.0555179;
+              b1 = 0.99332 * b1 + w * 0.0750759;
+              b2 = 0.96900 * b2 + w * 0.1538520;
+              b3 = 0.86650 * b3 + w * 0.3104856;
+              b4 = 0.55000 * b4 + w * 0.5329522;
+              b5 = -0.7616 * b5 - w * 0.0168980;
+              d[i] = (b0 + b1 + b2 + b3 + b4 + b5 + b6 + w * 0.5362) * 0.06;
+              b6 = w * 0.115926;
+            }
+          } else if (type === 'drums') {
+            const beat = Math.round(fs * 0.5);
+            for (let i = 0; i < len; i++) {
+              const p = i % beat;
+              const t = p / fs;
+              const isKick = Math.floor(i / beat) % 2 === 0;
+              if (isKick) {
+                const freq = 55 + 110 * Math.exp(-t * 32);
+                d[i] = Math.sin(2 * Math.PI * freq * t) * Math.exp(-t * 10) * 0.65;
+              } else {
+                d[i] = (Math.random() * 2 - 1) * Math.exp(-t * 28) * 0.45 + Math.sin(2 * Math.PI * 190 * t) * Math.exp(-t * 18) * 0.25;
+              }
+            }
+          } else {
+            // Sub-Bass + Chords
+            const freqs = [55, 110, 220, 277.18, 329.63, 440, 659.25];
+            for (let i = 0; i < len; i++) {
+              const t = i / fs;
+              let s = 0;
+              for (let k = 0; k < freqs.length; k++) {
+                s += Math.sin(2 * Math.PI * freqs[k] * t) * (k === 0 ? 0.28 : 0.09);
+              }
+              d[i] = s * (0.7 + 0.3 * Math.sin(2 * Math.PI * 0.5 * t));
+            }
+          }
+          return buf;
+        },
+
+        togglePlay() {
+          const ctx = this.ensureCtx();
+          if (!ctx) return;
+          if (ctx.state === 'suspended') ctx.resume();
+          if (state.playing) {
+            this.stop();
+            return;
+          }
+          const src = ctx.createBufferSource();
+          src.buffer = this.makeSignalBuffer($('audio-source').value);
+          src.loop = true;
+          this.srcNode = src;
+          this.rebuildFilters();
+          src.start();
+          state.playing = true;
+          $('btn-play').textContent = 'Stop';
+          this.startMeter();
+        },
+
+        stop() {
+          if (this.srcNode) {
+            try { this.srcNode.stop(); this.srcNode.disconnect(); } catch (_) {}
+            this.srcNode = null;
+          }
+          state.playing = false;
+          $('btn-play').textContent = 'Play';
+          cancelAnimationFrame(this.meterRaf);
+          $('meter-fill').style.width = '0%';
+        },
+
+        startMeter() {
+          const data = new Float32Array(this.analyser.fftSize);
+          const tick = () => {
+            if (!state.playing) return;
+            this.analyser.getFloatTimeDomainData(data);
+            let peak = 0;
+            for (let i = 0; i < data.length; i++) {
+              const a = Math.abs(data[i]);
+              if (a > peak) peak = a;
+            }
+            const pct = Math.min(100, peak * 120);
+            $('meter-fill').style.width = pct.toFixed(1) + '%';
+            this.meterRaf = requestAnimationFrame(tick);
+          };
+          tick();
+        }
+      };
+
+      // ================= Export Utilities =================
+      function encodeFloat32Wav(samples, sampleRate) {
+        const numSamples = samples.length;
+        const buf = new ArrayBuffer(44 + numSamples * 4);
+        const dv = new DataView(buf);
+        const writeStr = (off, s) => { for (let i = 0; i < s.length; i++) dv.setUint8(off + i, s.charCodeAt(i)); };
+
+        writeStr(0, 'RIFF');
+        dv.setUint32(4, 36 + numSamples * 4, true);
+        writeStr(8, 'WAVE');
+        writeStr(12, 'fmt ');
+        dv.setUint32(16, 16, true);
+        dv.setUint16(20, 3, true); // IEEE float32
+        dv.setUint16(22, 1, true); // mono
+        dv.setUint32(24, sampleRate, true);
+        dv.setUint32(28, sampleRate * 4, true);
+        dv.setUint16(32, 4, true);
+        dv.setUint16(34, 32, true);
+        writeStr(36, 'data');
+        dv.setUint32(40, numSamples * 4, true);
+
+        let peak = 0;
+        for (let i = 0; i < numSamples; i++) {
+          const a = Math.abs(samples[i]);
+          if (a > peak) peak = a;
+        }
+        const norm = peak > 1 ? 1 / peak : 1;
+        for (let i = 0; i < numSamples; i++) {
+          dv.setFloat32(44 + i * 4, samples[i] * norm, true);
+        }
+        return new Blob([buf], { type: 'audio/wav' });
+      }
+
+      function triggerDownload(blob, filename) {
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        setTimeout(() => { document.body.removeChild(a); URL.revokeObjectURL(url); }, 300);
+      }
+
+      function copyToClipboard(text) {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.select();
+        try {
+          document.execCommand('copy');
+          showToast('Copied GraphicEQ string');
+        } catch (_) {
+          showToast('Copy failed — select text manually');
+        }
+        document.body.removeChild(ta);
+      }
+
+      // ================= Wire Events =================
+      function initEvents() {
+        $('iem-search').addEventListener('input', e => populateIEMSelect(e.target.value));
+
+        $('iem-select').addEventListener('change', e => {
+          state.iemId = e.target.value;
+          state.customFR = null;
+          state.customName = null;
+          state.measuredPhase = null;
+          state.phaseSource = 'hilbert';
+          $('active-iem-badge').textContent = getActiveIEM().name;
+          if (state.iemId === 'ex800st') {
+            applyEX800STDefaults(true);
+          } else {
+            autoSplit(true);
+            showToast('Loaded & auto-split ' + getActiveIEM().name);
+          }
+        });
+
+        $('target-select').addEventListener('change', e => {
+          state.targetId = e.target.value;
+          if (!state.customFR && state.iemId === 'ex800st' && state.targetId === 'harman2019') {
+            applyEX800STDefaults(false);
+          } else {
+            autoSplit(true);
+            showToast('Target updated & auto-split');
+          }
+        });
+
+        $('btn-auto-split').addEventListener('click', () => autoSplit(false));
+
+        $('btn-upload-fr').addEventListener('click', () => $('file-fr').click());
+        $('file-fr').addEventListener('change', e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            const p = parseFRAndOptionalPhase(r.result);
+            if (!p) { showToast('Invalid FR file'); return; }
+            state.customFR = p.fr;
+            state.customName = f.name;
+            $('active-iem-badge').textContent = f.name;
+            if (p.phase) {
+              state.measuredPhase = p.phase;
+              state.phaseSource = '3col';
+            } else {
+              state.measuredPhase = null;
+              state.phaseSource = 'hilbert';
+            }
+            autoSplit(true);
+            showToast(`Loaded & auto-split ${f.name} (${p.fr.length} pts${p.phase ? ' + Phase' : ''})`);
+          };
+          r.readAsText(f);
+          e.target.value = '';
+        });
+
+        $('btn-upload-phase').addEventListener('click', () => $('file-phase').click());
+        $('file-phase').addEventListener('change', e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const r = new FileReader();
+          r.onload = () => {
+            const ph = parsePhaseOnly(r.result);
+            if (!ph) { showToast('Invalid Phase file'); return; }
+            state.measuredPhase = ph;
+            state.phaseSource = 'file';
+            recomputeDSP();
+            scheduleDraw();
+            showToast(`Loaded measured phase (${ph.length} pts)`);
+          };
+          r.readAsText(f);
+          e.target.value = '';
+        });
+
+        $('btn-reset-phase').addEventListener('click', () => {
+          state.measuredPhase = null;
+          state.phaseSource = 'hilbert';
+          recomputeDSP();
+          scheduleDraw();
+          showToast('Reverted to Hilbert Min-Phase');
+        });
+
+        $('btn-paste-fr').addEventListener('click', () => $('paste-modal').classList.add('open'));
+        $('btn-close-paste').addEventListener('click', () => $('paste-modal').classList.remove('open'));
+        $('btn-import-paste').addEventListener('click', () => {
+          const p = parseFRAndOptionalPhase($('paste-textarea').value);
+          if (!p) { showToast('Could not parse FR text'); return; }
+          state.customFR = p.fr;
+          state.customName = 'Pasted FR';
+          $('active-iem-badge').textContent = 'Pasted 711 FR';
+          if (p.phase) {
+            state.measuredPhase = p.phase;
+            state.phaseSource = '3col';
+          } else {
+            state.measuredPhase = null;
+            state.phaseSource = 'hilbert';
+          }
+          $('paste-modal').classList.remove('open');
+          autoSplit(true);
+          showToast(`Imported & auto-split ${p.fr.length} pts${p.phase ? ' + Phase' : ''}`);
+        });
+
+        // Trace pills
+        document.querySelectorAll('.trace-pills input[type="checkbox"]').forEach(cb => {
+          cb.addEventListener('change', e => {
+            state.traces[e.target.dataset.trace] = e.target.checked;
+            scheduleDraw();
+          });
+        });
+
+        // Stage 1 preamp
+        $('s1-preamp').addEventListener('input', e => {
+          const v = parseFloat(e.target.value);
+          if (Number.isFinite(v)) {
+            state.s1Preamp = v;
+            computeLoudnessTrims();
+            if (audioEngine.ctx) audioEngine.rebuildFilters();
+          }
+        });
+
+        // Stage 2 post-gain
+        $('s2-postgain').addEventListener('input', e => {
+          const v = parseFloat(e.target.value);
+          if (Number.isFinite(v)) {
+            state.s2PostGain = v;
+            computeLoudnessTrims();
+            if (audioEngine.ctx) audioEngine.rebuildFilters();
+          }
+        });
+
+        // Two-way Raw GraphicEQ String sync (NEVER overwrite textarea while typing!)
+        let geqTimer = null;
+        $('geq-text').addEventListener('input', e => {
+          clearTimeout(geqTimer);
+          const val = e.target.value;
+          geqTimer = setTimeout(() => {
+            parseGraphicEQText(val, false, false);
+          }, 250);
+        });
+        $('geq-text').addEventListener('change', e => {
+          clearTimeout(geqTimer);
+          parseGraphicEQText(e.target.value, true, true);
+        });
+        $('geq-text').addEventListener('blur', e => {
+          clearTimeout(geqTimer);
+          parseGraphicEQText(e.target.value, true, true);
+        });
+        $('btn-apply-geq').addEventListener('click', () => {
+          clearTimeout(geqTimer);
+          if (parseGraphicEQText($('geq-text').value, true, true)) {
+            showToast(`Applied ${stage2Nodes.length} GraphicEQ bands`);
+          }
+        });
+
+        // Audio controls
+        $('btn-play').addEventListener('click', () => audioEngine.togglePlay());
+        $('audio-source').addEventListener('change', () => {
+          if (state.playing) { audioEngine.stop(); audioEngine.togglePlay(); }
+        });
+        $('master-vol').addEventListener('input', e => {
+          const v = parseFloat(e.target.value);
+          $('master-vol-val').textContent = Math.round(v * 100) + '%';
+          if (audioEngine.master) audioEngine.master.gain.setTargetAtTime(v, audioEngine.ctx.currentTime, 0.02);
+        });
+        $('btn-load-audio').addEventListener('click', () => $('file-audio').click());
+        $('file-audio').addEventListener('change', e => {
+          const f = e.target.files[0];
+          if (!f) return;
+          const ctx = audioEngine.ensureCtx();
+          if (!ctx) return;
+          const r = new FileReader();
+          r.onload = () => {
+            ctx.decodeAudioData(r.result, decoded => {
+              audioEngine.customBuffer = decoded;
+              const opt = $('opt-audio-file');
+              opt.disabled = false;
+              opt.textContent = f.name;
+              $('audio-source').value = 'file';
+              showToast('Loaded audio: ' + f.name);
+              if (state.playing) { audioEngine.stop(); audioEngine.togglePlay(); }
+            }, () => showToast('Could not decode audio file'));
+          };
+          r.readAsArrayBuffer(f);
+          e.target.value = '';
+        });
+
+        document.querySelectorAll('.btn-path').forEach(btn => {
+          btn.addEventListener('click', () => {
+            document.querySelectorAll('.btn-path').forEach(b => b.classList.remove('active'));
+            btn.classList.add('active');
+            state.activePath = btn.dataset.path;
+            computeLoudnessTrims();
+          });
+        });
+
+        $('btn-eq-loudness').addEventListener('click', () => {
+          state.eqLoudness = !state.eqLoudness;
+          const b = $('btn-eq-loudness');
+          b.textContent = 'Equal Volume Level: ' + (state.eqLoudness ? 'ON' : 'OFF');
+          b.classList.toggle('active', state.eqLoudness);
+          computeLoudnessTrims();
+        });
+
+        // Exports
+        $('btn-export-wav').addEventListener('click', () => {
+          const fir = synthesizeLinearPhaseFIR(stage2Nodes, FS, N_FFT);
+          const blob = encodeFloat32Wav(fir, FS);
+          const name = (state.customName || getActiveIEM().name).replace(/[^a-z0-9]+/gi, '_');
+          triggerDownload(blob, `PhaseSplit_${name}_48k_8192taps_f32.wav`);
+          showToast('Exported 32-bit float mono WAV (48 kHz)');
+        });
+
+        $('btn-export-apo').addEventListener('click', () => {
+          let txt = `Preamp: ${Number(state.s1Preamp).toFixed(1)} dB\n`;
+          state.s1Bands.forEach((b, i) => {
+            txt += `Filter ${i + 1}: ${b.en ? 'ON' : 'OFF'} ${b.type} Fc ${Math.round(b.freq)} Hz Gain ${Number(b.gain).toFixed(1)} dB Q ${Number(b.q).toFixed(2)}\n`;
+          });
+          const name = (state.customName || getActiveIEM().name).replace(/[^a-z0-9]+/gi, '_');
+          triggerDownload(new Blob([txt], { type: 'text/plain' }), `PhaseSplit_${name}_APO.txt`);
+          showToast('Exported Equalizer APO config');
+        });
+
+        $('btn-copy-geq').addEventListener('click', () => copyToClipboard(formatGEQString()));
+
+        attachHover('canvas-mag');
+        attachHover('canvas-phase');
+      }
+
+      // ================= Boot =================
+      window.addEventListener('DOMContentLoaded', () => {
+        populateIEMSelect('');
+        initEvents();
+        applyEX800STDefaults(false);
+
+        if (window.ResizeObserver) {
+          const ro = new ResizeObserver(() => scheduleDraw());
+          ['canvas-mag', 'canvas-phase', 'canvas-ir'].forEach(id => {
+            const p = $(id).parentElement;
+            if (p) ro.observe(p);
+          });
+        }
+        window.addEventListener('resize', scheduleDraw);
+        window.addEventListener('load', scheduleDraw);
+      });
+    })();
+  </script>
+</body>
+</html>
